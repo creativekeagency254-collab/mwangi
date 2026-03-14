@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>PayBoard</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%2300c853'/><text x='8' y='22' font-size='18' font-weight='bold' fill='black'>P</text></svg>"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --black:#000;--white:#fff;--bg:#f2f2f2;
+  --green:#00c853;--red:#d50000;--yellow:#f9a825;--blue:#1565c0;
+  --sh:5px 5px 0 #000;--sh-sm:3px 3px 0 #000;
+  --sh-g:4px 4px 0 var(--green);--sh-r:4px 4px 0 var(--red);
+  --r:8px;--r-sm:6px;
+}
+body{font-family:'Syne',sans-serif;background:var(--bg);min-height:100vh;color:var(--black)}
+.app{max-width:460px;margin:0 auto;padding:18px 14px 100px}
+
+/* HEADER */
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.logo{font-family:'Space Mono',monospace;font-weight:700;font-size:21px;letter-spacing:-1px;display:flex;align-items:center;gap:8px}
+.logo-dot{width:11px;height:11px;background:var(--green);border:2.5px solid var(--black);border-radius:50%;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,200,83,.4)}50%{box-shadow:0 0 0 6px rgba(0,200,83,0)}}
+.bal{background:var(--black);color:var(--white);font-family:'Space Mono',monospace;font-size:12px;font-weight:700;padding:7px 14px;border-radius:4px;box-shadow:var(--sh-g);cursor:default;user-select:none}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px}
+.sbox{border:2px solid var(--black);border-radius:var(--r-sm);padding:12px 8px;text-align:center;background:var(--white);box-shadow:var(--sh-sm);transition:transform .15s}
+.sbox:hover{transform:translate(-1px,-1px)}
+.sbox.sg{box-shadow:3px 3px 0 var(--green)}.sbox.sr{box-shadow:3px 3px 0 var(--red)}
+.sv{font-family:'Space Mono',monospace;font-size:22px;font-weight:700;line-height:1;margin-bottom:3px;transition:all .3s}
+.sl{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#888}
+
+/* TABS */
+.tabs{display:flex;border:2px solid var(--black);border-radius:var(--r);overflow:hidden;margin-bottom:16px;box-shadow:4px 4px 0 var(--black)}
+.tab{flex:1;padding:11px 4px;text-align:center;font-weight:700;font-size:11px;cursor:pointer;background:var(--bg);border:none;font-family:'Syne',sans-serif;letter-spacing:.3px;color:var(--black);transition:background .1s}
+.tab:not(:last-child){border-right:2px solid var(--black)}
+.tab.active{background:var(--black);color:var(--white)}
+.tab:hover:not(.active){background:#e4e4e4}
+
+/* CARD */
+.card{background:var(--white);border:2px solid var(--black);border-radius:var(--r);padding:18px;margin-bottom:16px;box-shadow:var(--sh);position:relative}
+.ctitle{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#888;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.cic{width:20px;height:20px;background:var(--black);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--white);flex-shrink:0}
+.cbadge{position:absolute;top:-10px;right:14px;background:var(--green);color:var(--black);font-size:9px;font-weight:800;letter-spacing:1.5px;padding:3px 10px;border:2px solid var(--black);border-radius:4px}
+
+/* INPUTS */
+.ig{margin-bottom:11px}
+.il{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;display:block;color:#333}
+.iw{display:flex;align-items:center;border:2px solid var(--black);border-radius:var(--r-sm);overflow:hidden;box-shadow:var(--sh-sm);background:var(--white)}
+.ip{padding:0 10px;background:#f0f0f0;font-family:'Space Mono',monospace;font-size:12px;font-weight:700;border-right:2px solid var(--black);height:44px;display:flex;align-items:center;color:#555;white-space:nowrap;flex-shrink:0}
+.if{flex:1;height:44px;border:none;padding:0 12px;font-family:'Space Mono',monospace;font-size:13px;outline:none;background:transparent;color:var(--black);min-width:0;width:100%}
+.if::placeholder{color:#ccc}
+select.if{-webkit-appearance:none;appearance:none;cursor:pointer}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:11px}
+.two .ig{margin-bottom:0}
+
+/* BUTTONS */
+.btn{width:100%;height:48px;border:2px solid var(--black);border-radius:var(--r-sm);font-family:'Syne',sans-serif;font-weight:800;font-size:14px;cursor:pointer;letter-spacing:.3px;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .1s,box-shadow .1s}
+.btn:active:not(:disabled){transform:translate(3px,3px);box-shadow:0 0 0!important}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-g{background:var(--green);color:var(--black);box-shadow:4px 4px 0 var(--black)}
+.btn-b{background:var(--black);color:var(--white);box-shadow:var(--sh-g)}
+.btn-o{background:var(--white);color:var(--black);box-shadow:4px 4px 0 var(--black)}
+.btn-r{background:var(--white);color:var(--red);border-color:var(--red);box-shadow:var(--sh-r)}
+
+/* FEE BOX */
+.fbox{background:#f8f8f8;border:1.5px solid #ddd;border-radius:var(--r-sm);padding:10px 13px;margin-bottom:12px}
+.fr{display:flex;justify-content:space-between;font-family:'Space Mono',monospace;font-size:12px;padding:3px 0}
+.fr.tot{border-top:1px dashed #ccc;margin-top:4px;padding-top:6px;font-weight:700}
+
+/* PAYOUT BOX */
+.pbox{display:flex;align-items:center;gap:12px;background:#f0ffe8;border:2px solid var(--black);border-radius:var(--r-sm);padding:10px 13px;margin-bottom:12px;box-shadow:3px 3px 0 var(--green)}
+.pbox-lbl{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#666;margin-bottom:2px}
+.pbox-val{font-family:'Space Mono',monospace;font-size:14px;font-weight:700}
+.warnbox{background:#fff8e1;border:2px dashed var(--yellow);border-radius:var(--r-sm);padding:10px 13px;margin-bottom:12px;font-size:12px;font-weight:700;color:#7a5f00;text-align:center}
+
+/* PS BADGE */
+.psbadge{display:flex;align-items:center;gap:10px;border:1.5px solid var(--black);border-radius:var(--r-sm);padding:9px 12px;background:#f0ffe8;margin-top:10px;box-shadow:3px 3px 0 var(--green)}
+.pslogo{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;background:var(--green);color:var(--black);padding:3px 8px;border-radius:3px;border:1.5px solid var(--black);flex-shrink:0}
+.pstext{font-size:11px;color:#444;font-weight:700}
+
+/* TX LIST */
+.txlist{display:flex;flex-direction:column;gap:9px;max-height:400px;overflow-y:auto;padding-right:2px}
+.txlist::-webkit-scrollbar{width:4px}
+.txlist::-webkit-scrollbar-track{background:#f0f0f0;border-radius:2px}
+.txlist::-webkit-scrollbar-thumb{background:#ccc;border-radius:2px}
+.txempty{text-align:center;padding:32px 0;font-size:13px;color:#ccc;font-family:'Space Mono',monospace}
+.txitem{display:flex;align-items:center;gap:11px;border:1.5px solid var(--black);border-radius:var(--r-sm);padding:10px 11px;background:var(--white);transition:border-color .3s,box-shadow .3s}
+.txitem.confirming{border-color:var(--yellow);box-shadow:3px 3px 0 var(--yellow);animation:confirmingPulse 1.5s ease-in-out infinite}
+.txitem.just-success{border-color:var(--green);box-shadow:3px 3px 0 var(--green)}
+.txitem.just-failed{border-color:var(--red);box-shadow:3px 3px 0 var(--red)}
+@keyframes confirmingPulse{0%,100%{opacity:1}50%{opacity:.75}}
+.txic{width:36px;height:36px;border-radius:var(--r-sm);border:2px solid var(--black);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.txic.success{background:#e8f5e9;color:var(--green)}
+.txic.failed{background:#ffebee;color:var(--red)}
+.txic.pending{background:#fff8e1;color:var(--yellow)}
+.txinfo{flex:1;min-width:0}
+.txname{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txsub{font-size:11px;color:#888;font-family:'Space Mono',monospace;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txright{text-align:right;flex-shrink:0}
+.txamt{font-family:'Space Mono',monospace;font-size:13px;font-weight:700}
+.txamt.credit{color:var(--green)}.txamt.debit{color:var(--red)}
+.txst{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:3px;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-top:4px}
+.txst.success{background:#e8f5e9;color:var(--green);border:1px solid var(--green)}
+.txst.failed{background:#ffebee;color:var(--red);border:1px solid var(--red)}
+.txst.pending{background:#fff8e1;color:var(--yellow);border:1px solid var(--yellow)}
+.txst .spin-sm{width:8px;height:8px;border:1.5px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .6s linear infinite}
+.txtime{font-size:10px;color:#ccc;margin-top:3px;font-family:'Space Mono',monospace}
+
+/* DIVIDER */
+.dlabel{display:flex;align-items:center;gap:10px;margin:6px 0 13px}
+.dlabel::before,.dlabel::after{content:'';flex:1;height:1.5px;background:#e8e8e8}
+.dlabel span{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#ccc;white-space:nowrap}
+hr.dsh{border:none;border-top:2px dashed #eee;margin:4px 0 13px}
+
+/* CONNECTION DOT */
+.conn{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.5px}
+.conn-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.conn.ok .conn-dot{background:var(--green)}.conn.err .conn-dot{background:var(--red)}.conn.checking .conn-dot{background:var(--yellow);animation:pulse 1s infinite}
+
+/* KEY DISPLAY */
+.key-display{font-family:'Space Mono',monospace;font-size:11px;background:#f8f8f8;border:1.5px solid #ddd;border-radius:4px;padding:6px 10px;color:#555;word-break:break-all;margin-bottom:10px}
+.key-display .kl{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#aaa;margin-bottom:3px}
+
+/* SPINNER */
+.spinner{width:18px;height:18px;border:2.5px solid rgba(0,0,0,.15);border-top-color:var(--black);border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* OVERLAY */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;align-items:center;justify-content:center}
+.overlay.show{display:flex}
+.obox{background:var(--white);border:3px solid var(--black);border-radius:var(--r);padding:28px 28px 24px;text-align:center;box-shadow:6px 6px 0 var(--black);max-width:280px;width:90%}
+.obox .spinner{width:28px;height:28px;border-width:3px;margin:0 auto 16px}
+.obox p{font-size:14px;font-weight:700;margin-bottom:6px}
+.obox small{font-size:11px;color:#888;font-family:'Space Mono',monospace;line-height:1.5}
+.obox .dots::after{content:'';animation:dots 1.5s steps(4,end) infinite}
+@keyframes dots{0%,20%{content:''}40%{content:'.'}60%{content:'..'}80%,100%{content:'...'}}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--black);color:var(--white);padding:11px 18px;border-radius:var(--r-sm);font-weight:700;font-size:12px;display:flex;align-items:center;gap:9px;transition:transform .35s cubic-bezier(.34,1.56,.64,1);z-index:999;border:2px solid var(--green);box-shadow:var(--sh-g);white-space:nowrap;max-width:calc(100vw - 28px)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.tdot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0}
+
+/* WARN INFO BOX */
+.infobox{border-radius:var(--r-sm);padding:10px 12px;font-size:11px;font-weight:700;line-height:1.6;margin-bottom:12px}
+.infobox.warn{background:#fff8e1;border:1.5px solid var(--yellow);color:#7a5f00}
+.infobox.info{background:#e3f2fd;border:1.5px solid #90caf9;color:#0d47a1}
+.infobox.success{background:#e8f5e9;border:1.5px solid #a5d6a7;color:#1b5e20}
+
+@media(max-width:360px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo"><span class="logo-dot"></span>PayBoard</div>
+    <div class="bal" id="bal-display">KES 0.00</div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="sbox sg"><div class="sv" id="st-ok" style="color:var(--green)">0</div><div class="sl">Successful</div></div>
+    <div class="sbox">   <div class="sv" id="st-pend">0</div><div class="sl">Pending</div></div>
+    <div class="sbox sr"><div class="sv" id="st-fail" style="color:var(--red)">0</div><div class="sl">Failed</div></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('send',this)">&#9654; Send</button>
+    <button class="tab" onclick="switchTab('withdraw',this)">&#8593; Withdraw</button>
+    <button class="tab" onclick="switchTab('settings',this)">&#9881; Settings</button>
+  </div>
+
+  <!-- ══════════ SEND TAB ══════════ -->
+  <div id="p-send">
+    <div class="card">
+      <div class="cbadge">PAYSTACK LIVE</div>
+      <div class="ctitle"><span class="cic">&#10003;</span> Payment Request</div>
+
+      <div class="ig">
+        <label class="il">Customer Phone</label>
+        <div class="iw"><div class="ip">+254</div><input class="if" id="s-phone" type="tel" placeholder="7XX XXX XXX" maxlength="9"/></div>
+      </div>
+
+      <div class="ig">
+        <label class="il">Customer Email <span style="font-weight:400;color:#ccc">(optional)</span></label>
+        <div class="iw"><input class="if" id="s-email" type="email" placeholder="customer@email.com"/></div>
+      </div>
+
+      <div class="two">
+        <div class="ig">
+          <label class="il">Amount (KES)</label>
+          <div class="iw"><div class="ip">KES</div><input class="if" id="s-amount" type="number" placeholder="500" min="10"/></div>
+        </div>
+        <div class="ig">
+          <label class="il">Reference</label>
+          <div class="iw"><input class="if" id="s-ref" type="text" placeholder="INV-001"/></div>
+        </div>
+      </div>
+
+      <div class="ig">
+        <label class="il">Description <span style="font-weight:400;color:#ccc">(optional)</span></label>
+        <div class="iw"><input class="if" id="s-desc" type="text" placeholder="Payment for..."/></div>
+      </div>
+
+      <button class="btn btn-g" id="btn-send" onclick="doSend()">&#9654;&nbsp; Send Payment Request</button>
+
+      <div class="psbadge">
+        <span class="pslogo">PS</span>
+        <span class="pstext">M-Pesa STK Push via Paystack &mdash; auto-detects success &#10004;</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ WITHDRAW TAB ══════════ -->
+  <div id="p-withdraw" style="display:none">
+    <div class="card">
+      <div class="ctitle"><span class="cic">&#8593;</span> Withdraw Funds</div>
+      <div id="wd-payout-box"></div>
+
+      <div class="ig">
+        <label class="il">Network / Bank</label>
+        <div class="iw" style="padding:0 12px">
+          <select class="if" id="w-net" style="padding-left:0">
+            <option value="MPESA">M-Pesa</option>
+            <option value="AIRTEL">Airtel Money</option>
+            <option value="EQUITY">Equity Bank</option>
+            <option value="KCB">KCB Bank</option>
+            <option value="COOP">Co-op Bank</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="ig">
+        <label class="il">Amount (KES)</label>
+        <div class="iw"><div class="ip">KES</div><input class="if" id="w-amount" type="number" placeholder="1000" min="100" oninput="updateFee()"/></div>
+      </div>
+
+      <div class="fbox">
+        <div class="fr"><span style="color:#888">Available Balance</span><span id="f-bal">KES 0.00</span></div>
+        <div class="fr"><span style="color:#888">Transaction Fee</span><span style="color:var(--red)" id="f-fee">KES 0.00</span></div>
+        <div class="fr tot"><span>You Receive</span><span id="f-net">KES 0.00</span></div>
+      </div>
+
+      <button class="btn btn-o" id="btn-wd" onclick="doWithdraw()">&#8593;&nbsp; Withdraw Now</button>
+    </div>
+  </div>
+
+  <!-- ══════════ SETTINGS TAB ══════════ -->
+  <div id="p-settings" style="display:none">
+
+    <!-- API STATUS -->
+    <div class="card">
+      <div class="ctitle"><span class="cic">&#9775;</span> API Status</div>
+      <div id="api-status-box">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+          <span class="conn checking" id="conn-indicator"><span class="conn-dot"></span><span id="conn-text">Checking...</span></span>
+        </div>
+      </div>
+      <div class="key-display">
+        <div class="kl">Public Key</div>
+        <div id="pk-display">—</div>
+      </div>
+      <div class="key-display">
+        <div class="kl">Secret Key</div>
+        <div id="sk-display">—</div>
+      </div>
+    </div>
+
+    <!-- PAYOUT NUMBER -->
+    <div class="card">
+      <div class="ctitle"><span class="cic">&#128241;</span> My Payout Number</div>
+      <div id="cfg-payout-box"></div>
+      <div class="dlabel"><span>Update Payout Number</span></div>
+
+      <div class="ig">
+        <label class="il">Your Phone</label>
+        <div class="iw"><div class="ip">+254</div><input class="if" id="cfg-phone" type="tel" placeholder="7XX XXX XXX" maxlength="9"/></div>
+      </div>
+      <div class="ig">
+        <label class="il">Label</label>
+        <div class="iw"><input class="if" id="cfg-label" type="text" placeholder="e.g. My M-Pesa"/></div>
+      </div>
+      <div class="ig">
+        <label class="il">Network</label>
+        <div class="iw" style="padding:0 12px">
+          <select class="if" id="cfg-net" style="padding-left:0">
+            <option value="MPESA">M-Pesa</option>
+            <option value="AIRTEL">Airtel Money</option>
+            <option value="EQUITY">Equity Bank</option>
+            <option value="KCB">KCB Bank</option>
+            <option value="COOP">Co-op Bank</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-b" onclick="savePayoutNum()">&#10003;&nbsp; Save Payout Number</button>
+    </div>
+
+    <!-- API KEYS -->
+    <div class="card">
+      <div class="ctitle"><span class="cic">&#128274;</span> Paystack API Keys</div>
+      <div class="infobox warn">&#9888; Keys are stored only in your browser. Never shared with any third party.</div>
+
+      <div class="ig">
+        <label class="il">Public Key (pk_live_...)</label>
+        <div class="iw"><div class="ip">pk_</div><input class="if" id="cfg-pk" type="text" placeholder="live_xxxxxxxxxxxx"/></div>
+      </div>
+      <div class="ig">
+        <label class="il">Secret Key (sk_live_...)</label>
+        <div class="iw"><div class="ip">sk_</div><input class="if" id="cfg-sk" type="password" placeholder="live_xxxxxxxxxxxx"/></div>
+      </div>
+      <button class="btn btn-b" onclick="saveKeys()">&#10003;&nbsp; Save & Test Keys</button>
+    </div>
+
+    <!-- DANGER -->
+    <div class="card" style="border-color:var(--red);box-shadow:var(--sh-r)">
+      <div class="ctitle" style="color:var(--red)"><span class="cic" style="background:var(--red)">!</span> Danger Zone</div>
+      <button class="btn btn-r" onclick="clearAll()">&#128465;&nbsp; Clear All Data & Transactions</button>
+    </div>
+  </div>
+
+  <!-- TRANSACTIONS -->
+  <div class="card">
+    <div class="ctitle"><span class="cic">&#9776;</span> Transactions
+      <span id="poll-indicator" style="margin-left:auto;display:none" class="conn checking"><span class="conn-dot"></span><span style="font-size:10px;font-weight:700">Waiting for payment</span></span>
+    </div>
+    <hr class="dsh"/>
+    <div class="txlist" id="txlist"><div class="txempty">No transactions yet</div></div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- OVERLAY -->
+<div class="overlay" id="overlay">
+  <div class="obox">
+    <div class="spinner"></div>
+    <p id="ol-msg">Processing<span class="dots"></span></p>
+    <small id="ol-sub">Please wait</small>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span class="tdot" id="tdot"></span>
+  <span id="tmsg"></span>
+</div>
+
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<script>
+/* ══════════════════════════════════════
+   STORAGE
+══════════════════════════════════════ */
+const S = {
+  get:(k,d=null)=>{try{const v=localStorage.getItem('pb2_'+k);return v!==null?JSON.parse(v):d}catch{return d}},
+  set:(k,v)=>{try{localStorage.setItem('pb2_'+k,JSON.stringify(v))}catch{}}
+};
+
+/* ══════════════════════════════════════
+   STATE — seed keys on first ever load
+══════════════════════════════════════ */
+if(!S.get('seeded')){
+  S.set('keys',{
+    pk:'pk_live_25326faa1eb18c409d00036d4cc673d2820eb2ac',
+    sk:'sk_live_59781da2f15d51dc57d2f131ac943fd7fff4d1f3'
+  });
+  S.set('seeded',true);
+}
+
+let $ = {
+  bal:   S.get('bal',0),
+  pout:  S.get('pout',null),
+  keys:  S.get('keys',{pk:'',sk:''}),
+  txs:   S.get('txs',[]),
+  polls: {}   // ref → intervalId (in-memory only)
+};
+
+function persist(){
+  S.set('bal', $.bal);
+  S.set('pout',$.pout);
+  S.set('keys',$.keys);
+  S.set('txs', $.txs);
+}
+
+/* ══════════════════════════════════════
+   UTILS
+══════════════════════════════════════ */
+const fmt=n=>'KES '+Number(n).toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const ts=()=>new Date().toLocaleString('en-KE',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+const uid=p=>p+'-'+Date.now().toString(36).toUpperCase();
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const netLabel={MPESA:'M-Pesa',AIRTEL:'Airtel Money',EQUITY:'Equity Bank',KCB:'KCB Bank',COOP:'Co-op Bank'};
+
+function calcFee(a){
+  if(!a||a<=0)return 0;
+  if(a<=1500)return 33;
+  if(a<=5000)return 55;
+  if(a<=10000)return 110;
+  return Math.round(a*0.011);
+}
+
+/* ══════════════════════════════════════
+   TOAST
+══════════════════════════════════════ */
+let _tt;
+function toast(msg,type='ok'){
+  clearTimeout(_tt);
+  const c={ok:'var(--green)',err:'var(--red)',warn:'var(--yellow)'}[type]||'var(--green)';
+  const t=document.getElementById('toast');
+  document.getElementById('tmsg').textContent=msg;
+  document.getElementById('tdot').style.background=c;
+  t.style.borderColor=c; t.style.boxShadow='4px 4px 0 '+c;
+  t.classList.add('show');
+  _tt=setTimeout(()=>t.classList.remove('show'),3800);
+}
+
+/* ══════════════════════════════════════
+   OVERLAY
+══════════════════════════════════════ */
+function showOL(msg='Processing',sub='Please wait'){
+  document.getElementById('ol-msg').innerHTML=msg+'<span class="dots"></span>';
+  document.getElementById('ol-sub').textContent=sub;
+  document.getElementById('overlay').classList.add('show');
+}
+const hideOL=()=>document.getElementById('overlay').classList.remove('show');
+
+/* ══════════════════════════════════════
+   RENDER
+══════════════════════════════════════ */
+function render(){
+  document.getElementById('bal-display').textContent=fmt($.bal);
+  document.getElementById('f-bal').textContent=fmt($.bal);
+  document.getElementById('st-ok').textContent  =$.txs.filter(t=>t.status==='success').length;
+  document.getElementById('st-pend').textContent=$.txs.filter(t=>t.status==='pending').length;
+  document.getElementById('st-fail').textContent=$.txs.filter(t=>t.status==='failed').length;
+
+  const list=document.getElementById('txlist');
+  if(!$.txs.length){list.innerHTML='<div class="txempty">No transactions yet</div>';return;}
+
+  list.innerHTML=$.txs.map(t=>{
+    const isPending=t.status==='pending';
+    const cls=isPending?'confirming':'';
+    const spinTag=isPending?'<span class="spin-sm"></span>':'';
+    return `<div class="txitem ${cls}" id="txitem-${esc(t.id)}">
+      <div class="txic ${t.status}">${t.type==='credit'?'&#8595;':'&#8593;'}</div>
+      <div class="txinfo">
+        <div class="txname">${esc(t.name)}</div>
+        <div class="txsub">${esc(t.ref)} &middot; ${esc(t.phone)}</div>
+      </div>
+      <div class="txright">
+        <div class="txamt ${t.type}">${t.type==='credit'?'+':'-'} ${fmt(t.amount)}</div>
+        <div class="txst ${t.status}">${spinTag}${t.status}</div>
+        <div class="txtime">${esc(t.time)}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const anyPending=$.txs.some(t=>t.status==='pending');
+  document.getElementById('poll-indicator').style.display=anyPending?'flex':'none';
+}
+
+function renderPayoutBox(id){
+  const el=document.getElementById(id);
+  if(!el)return;
+  if($.pout){
+    el.innerHTML=`<div class="pbox">
+      <div style="font-size:22px;flex-shrink:0">&#128241;</div>
+      <div>
+        <div class="pbox-lbl">Payout to &mdash; ${esc($.pout.network)}</div>
+        <div class="pbox-val">+254 ${esc($.pout.phone)} <span style="font-weight:400;font-size:12px;color:#666">${esc($.pout.label)}</span></div>
+      </div>
+    </div>`;
+  } else {
+    el.innerHTML='<div class="warnbox">&#9888; No payout number set &mdash; add one below</div>';
+  }
+}
+
+function updateFee(){
+  const a=parseFloat(document.getElementById('w-amount').value)||0;
+  const fee=calcFee(a);
+  document.getElementById('f-fee').textContent=fmt(fee);
+  document.getElementById('f-net').textContent=fmt(Math.max(0,a-fee));
+}
+
+/* ══════════════════════════════════════
+   TABS
+══════════════════════════════════════ */
+function switchTab(tab,el){
+  ['send','withdraw','settings'].forEach(p=>document.getElementById('p-'+p).style.display='none');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('p-'+tab).style.display='block';
+  el.classList.add('active');
+  if(tab==='withdraw'){renderPayoutBox('wd-payout-box');updateFee();}
+  if(tab==='settings'){
+    renderPayoutBox('cfg-payout-box');
+    const pk=$.keys.pk||'';
+    const sk=$.keys.sk||'';
+    document.getElementById('pk-display').textContent=pk?pk.slice(0,18)+'…':'Not set';
+    document.getElementById('sk-display').textContent=sk?'sk_live_•••••••••••••••••••':'Not set';
+    checkApiStatus();
+    if($.pout){
+      document.getElementById('cfg-phone').value=$.pout.phone;
+      document.getElementById('cfg-label').value=$.pout.label;
+      const sel=document.getElementById('cfg-net');
+      for(let o of sel.options)if(o.value===$.pout.netCode)o.selected=true;
+    }
+  }
+}
+
+/* ══════════════════════════════════════
+   PAYSTACK API
+══════════════════════════════════════ */
+async function psRequest(path,method='GET',body=null){
+  const opts={method,headers:{'Authorization':'Bearer '+$.keys.sk,'Content-Type':'application/json'}};
+  if(body)opts.body=JSON.stringify(body);
+  const res=await fetch('https://api.paystack.co'+path,opts);
+  const data=await res.json();
+  return data;
+}
+
+/* Verify a transaction by reference — returns status: 'success'|'failed'|'abandoned'|'pending' */
+async function verifyTx(ref){
+  const data=await psRequest('/transaction/verify/'+encodeURIComponent(ref));
+  if(!data.status)throw new Error(data.message||'Verify failed');
+  return data.data; // {status, amount, ...}
+}
+
+/* Charge via M-Pesa STK push */
+async function chargePhone(phone,email,amountKes,ref){
+  const body={
+    amount:amountKes*100,
+    email:email||(phone.replace(/\s/g,'')+'@mobile.pay'),
+    currency:'KES',
+    reference:ref,
+    mobile_money:{phone:'+254'+phone.replace(/\s/g,''),provider:'mpesa'},
+    metadata:{custom_fields:[{display_name:'Source',variable_name:'source',value:'PayBoard'}]}
+  };
+  const data=await psRequest('/charge','POST',body);
+  return data;
+}
+
+/* Paystack Inline popup (fallback for non-STK) */
+function openPopup(email,amountKes,ref,name,onSuccess,onClose){
+  const handler=PaystackPop.setup({
+    key:$.keys.pk,
+    email:email||'customer@payboard.co',
+    amount:amountKes*100,
+    currency:'KES',
+    ref,
+    metadata:{custom_fields:[{display_name:'PayBoard',variable_name:'source',value:'payboard'}]},
+    callback:(response)=>onSuccess(response),
+    onClose:()=>onClose()
+  });
+  handler.openIframe();
+}
+
+/* Transfer (withdrawal) */
+async function doTransfer(phone,amountKes,networkCode,ref){
+  // 1. Create recipient
+  const bankCodeMap={MPESA:'MPS',AIRTEL:'AIM',EQUITY:'068',KCB:'011',COOP:'023'};
+  const rData=await psRequest('/transferrecipient','POST',{
+    type:'mobile_money',
+    name:$.pout?.label||'Payout',
+    account_number:'0'+phone.replace(/^0/,''),
+    bank_code:bankCodeMap[networkCode]||'MPS',
+    currency:'KES'
+  });
+  if(!rData.status)throw new Error(rData.message||'Could not create recipient');
+  const recipCode=rData.data.recipient_code;
+
+  // 2. Transfer
+  const tData=await psRequest('/transfer','POST',{
+    source:'balance',
+    amount:amountKes*100,
+    recipient:recipCode,
+    reason:ref,
+    reference:ref,
+    currency:'KES'
+  });
+  if(!tData.status)throw new Error(tData.message||'Transfer failed: '+JSON.stringify(tData));
+  return tData.data;
+}
+
+/* ══════════════════════════════════════
+   POLLING — detect payment completion
+══════════════════════════════════════ */
+function startPolling(ref,txId){
+  let attempts=0;
+  const MAX=24; // 24 × 5s = 2 min
+  const interval=setInterval(async()=>{
+    attempts++;
+    try{
+      const data=await verifyTx(ref);
+      const status=data.status; // success | failed | abandoned | pending
+
+      if(status==='success'||status==='failed'||status==='abandoned'){
+        clearInterval(interval);
+        delete $.polls[ref];
+
+        const tx=$.txs.find(t=>t.id===txId);
+        if(!tx)return;
+
+        const prev=tx.status;
+        tx.status=status==='success'?'success':'failed';
+        tx.ps_data={amount_paid:data.amount/100,channel:data.channel,paid_at:data.paid_at};
+
+        // Credit balance on success
+        if(status==='success'&&prev!=='success'&&tx.type==='credit'){
+          $.bal+=data.amount/100;
+        }
+
+        persist();
+        render();
+
+        const item=document.getElementById('txitem-'+txId);
+        if(item){
+          item.classList.remove('confirming');
+          item.classList.add(status==='success'?'just-success':'just-failed');
+          setTimeout(()=>item.classList.remove('just-success','just-failed'),3000);
+        }
+
+        toast(status==='success'
+          ?'Payment confirmed! '+fmt(data.amount/100)+' received ✓'
+          :'Payment '+tx.status+' for '+ref,'ok');
+
+        document.getElementById('poll-indicator').style.display=
+          $.txs.some(t=>t.status==='pending')?'flex':'none';
+      }
+    }catch(e){
+      // network hiccup — keep polling
+    }
+    if(attempts>=MAX){
+      clearInterval(interval);
+      delete $.polls[ref];
+      // leave as pending — user can manually refresh
+    }
+  },5000);
+  $.polls[ref]=interval;
+}
+
+/* ══════════════════════════════════════
+   ACTIONS
+══════════════════════════════════════ */
+async function doSend(){
+  const phone  =document.getElementById('s-phone').value.trim();
+  const email  =document.getElementById('s-email').value.trim();
+  const amount =parseFloat(document.getElementById('s-amount').value);
+  const ref    =document.getElementById('s-ref').value.trim()||uid('INV');
+  const desc   =document.getElementById('s-desc').value.trim()||'Payment request';
+
+  if(!phone||phone.length<9){toast('Enter a valid 9-digit phone number','err');return;}
+  if(!amount||amount<10){toast('Minimum amount is KES 10','err');return;}
+  if(!$.keys.sk||!$.keys.pk){toast('Add Paystack API keys in Settings','warn');return;}
+
+  const btn=document.getElementById('btn-send');
+  btn.disabled=true;
+  showOL('Sending STK push','M-Pesa prompt will appear on customer phone');
+
+  const tx={
+    id:uid('TX'),name:desc,
+    phone:'+254 '+phone,email,
+    amount,type:'credit',status:'pending',ref,time:ts()
+  };
+
+  try{
+    const resp=await chargePhone(phone,email,amount,ref);
+
+    if(!resp.status&&resp.message){
+      // API error — fall back to Paystack popup
+      hideOL();
+      toast('STK push unavailable — opening payment page','warn');
+      openPopup(
+        email||phone+'@pay.co',amount,ref,desc,
+        (r)=>{
+          // Popup success callback — start verifying
+          tx.status='pending';
+          $.txs.unshift(tx);
+          persist(); render();
+          startPolling(ref,tx.id);
+          toast('Payment initiated — verifying...','ok');
+        },
+        ()=>{
+          // Popup closed without payment
+          toast('Payment cancelled','warn');
+        }
+      );
+      btn.disabled=false;
+      return;
+    }
+
+    // STK push sent successfully
+    $.txs.unshift(tx);
+    persist(); render();
+    startPolling(ref,tx.id);
+    hideOL();
+    toast('STK push sent to +254 '+phone+' ✓ &mdash; polling for confirmation');
+    ['s-phone','s-email','s-amount','s-ref','s-desc'].forEach(id=>document.getElementById(id).value='');
+
+  }catch(err){
+    hideOL();
+    // Network error — open popup as fallback
+    toast('Direct charge failed: '+err.message+'. Opening popup...','warn');
+    openPopup(
+      email||phone+'@pay.co',amount,ref,desc,
+      ()=>{ $.txs.unshift(tx); persist(); render(); startPolling(ref,tx.id); toast('Payment initiated ✓'); },
+      ()=>{ toast('Payment popup closed','warn'); }
+    );
+  } finally {
+    hideOL();
+    btn.disabled=false;
+  }
+}
+
+async function doWithdraw(){
+  if(!$.pout){toast('Set your payout number in Settings first','warn');return;}
+  const amount=parseFloat(document.getElementById('w-amount').value);
+  const net=document.getElementById('w-net').value;
+  if(!amount||amount<100){toast('Minimum withdrawal is KES 100','err');return;}
+  if(!$.keys.sk){toast('Add Paystack API keys in Settings','warn');return;}
+  const fee=calcFee(amount);
+  if(amount>$.bal){toast('Insufficient balance ('+fmt($.bal)+' available)','err');return;}
+
+  const ref=uid('WD');
+  const btn=document.getElementById('btn-wd');
+  btn.disabled=true;
+  showOL('Initiating withdrawal','Paystack Transfer API');
+
+  const tx={
+    id:uid('TX'),name:'Withdrawal → '+netLabel[net],
+    phone:'+254 '+$.pout.phone,
+    amount,type:'debit',status:'pending',ref,time:ts()
+  };
+
+  try{
+    await doTransfer($.pout.phone,amount,net,ref);
+    $.bal-=amount;
+    $.txs.unshift(tx);
+    persist(); render();
+    renderPayoutBox('wd-payout-box');
+    document.getElementById('w-amount').value='';
+    updateFee();
+    toast('Withdrawal of '+fmt(amount)+' sent ✓');
+
+    // Poll to confirm transfer completion
+    startPolling(ref,tx.id);
+
+  }catch(err){
+    toast(err.message||'Withdrawal failed','err');
+  } finally {
+    hideOL();
+    btn.disabled=false;
+  }
+}
+
+/* ══════════════════════════════════════
+   SETTINGS SAVES
+══════════════════════════════════════ */
+function savePayoutNum(){
+  const phone=document.getElementById('cfg-phone').value.trim();
+  const label=document.getElementById('cfg-label').value.trim()||'My Account';
+  const sel=document.getElementById('cfg-net');
+  const netCode=sel.value;
+  const network=sel.options[sel.selectedIndex].text;
+  if(!phone||phone.length<9){toast('Enter a valid 9-digit phone number','err');return;}
+  $.pout={phone,label,netCode,network};
+  persist();
+  renderPayoutBox('cfg-payout-box');
+  renderPayoutBox('wd-payout-box');
+  toast('Payout number saved ✓');
+}
+
+async function saveKeys(){
+  const pk=document.getElementById('cfg-pk').value.trim();
+  const sk=document.getElementById('cfg-sk').value.trim();
+  if(!pk||!sk){toast('Enter both public and secret keys','err');return;}
+  $.keys={pk,sk};
+  persist();
+  document.getElementById('cfg-pk').value='';
+  document.getElementById('cfg-sk').value='';
+  document.getElementById('pk-display').textContent=pk.slice(0,18)+'…';
+  document.getElementById('sk-display').textContent='sk_live_•••••••••••••••••••';
+  toast('Keys saved — testing connection...','ok');
+  checkApiStatus();
+}
+
+async function checkApiStatus(){
+  if(!$.keys.sk){
+    setConnStatus('err','No keys configured');
+    return;
+  }
+  setConnStatus('checking','Checking...');
+  try{
+    const data=await psRequest('/transaction?perPage=1');
+    if(data.status){
+      setConnStatus('ok','Connected — Paystack Live ✓');
+    } else {
+      setConnStatus('err','Auth failed: '+data.message);
+    }
+  }catch(e){
+    setConnStatus('err','Connection error: '+e.message);
+  }
+}
+
+function setConnStatus(type,text){
+  const el=document.getElementById('conn-indicator');
+  const tx=document.getElementById('conn-text');
+  el.className='conn '+type;
+  tx.textContent=text;
+}
+
+function clearAll(){
+  if(!confirm('This will delete all transactions and settings. Sure?'))return;
+  localStorage.clear();
+  location.reload();
+}
+
+/* ══════════════════════════════════════
+   INIT — resume polling for any pending txs
+══════════════════════════════════════ */
+function init(){
+  render();
+  // Resume polling for any transactions that were pending when page closed
+  $.txs.filter(t=>t.status==='pending').forEach(t=>{
+    if(!$.polls[t.ref]){
+      startPolling(t.ref,t.id);
+    }
+  });
+}
+
+init();
+</script>
+</body>
+</html>

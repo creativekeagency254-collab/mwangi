@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "PayBoard",
+  "short_name": "PayBoard",
+  "version": "1.0.0",
+  "description": "Send Paystack payment requests and withdrawals from anywhere in your browser.",
+  "icons": {
+    "16":  "icons/icon16.png",
+    "48":  "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "index.html",
+    "default_title": "PayBoard",
+    "default_icon": {
+      "16":  "icons/icon16.png",
+      "48":  "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://api.paystack.co/*",
+    "https://js.paystack.co/*",
+    "https://fonts.googleapis.com/*",
+    "https://fonts.gstatic.com/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' https://js.paystack.co; object-src 'self';"
+  }
+}

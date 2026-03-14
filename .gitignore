@@ -1,0 +1,17 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Node (if you ever add build tools)
+node_modules/
+.env
+.env.local
+
+# Extension build output
+*.crx
+*.pem
